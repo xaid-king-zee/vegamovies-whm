@@ -1,0 +1,3 @@
+import {environment} from '../../../../lib/env';
+export const dynamic='force-dynamic';
+export async function GET(request,{params}){const {key}=await params;if(!/^[a-f0-9]{64}$/.test(key))return new Response('Not found',{status:404});const object=await environment().BUCKET.get('images/'+key);if(!object)return new Response(null,{status:302,headers:{Location:'/poster.svg','Cache-Control':'no-store'}});const headers=new Headers();object.writeHttpMetadata(headers);headers.set('Cache-Control','public,max-age=86400,stale-while-revalidate=604800');headers.set('ETag',object.httpEtag);headers.set('X-Content-Type-Options','nosniff');if(request.headers.get('if-none-match')===object.httpEtag)return new Response(null,{status:304,headers});return new Response(object.body,{headers});}

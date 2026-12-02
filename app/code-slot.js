@@ -1,0 +1,3 @@
+ 'use client';
+import {useEffect,useRef} from 'react';import {usePathname} from 'next/navigation';
+export default function CodeSlot({code,slot}){const ref=useRef(null),pathname=usePathname();useEffect(()=>{const el=ref.current;if(!el||!code||pathname.startsWith('/admin'))return;el.innerHTML=code;for(const old of [...el.querySelectorAll('script')]){const script=document.createElement('script');for(const attr of old.attributes)script.setAttribute(attr.name,attr.value);script.textContent=old.textContent;old.replaceWith(script);}return()=>{el.replaceChildren();};},[code,pathname]);if(!code||pathname.startsWith('/admin'))return null;return <div className={slot==='analytics'?'analytics-slot':'ad-slot container'} data-slot={slot} ref={ref}/>;}

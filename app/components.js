@@ -1,0 +1,4 @@
+export function Brand(){return <a className="brand" href="/">VEGA<span>MOVIES</span><b>NL</b><small>YOUR NEXT GREAT WATCH</small></a>;}
+export function Poster({post,priority=false}){return <div className="poster"><img src={post.image||'/poster.svg'} alt={post.name+' poster'} width="400" height="600" loading={priority?'eager':'lazy'} fetchPriority={priority?'high':'auto'} decoding="async"/></div>;}
+export function Card({post}){return <a className="card" href={'/title/'+post.slug}><div className="card-art"><Poster post={post}/><span className="quality">{post.kind==='series'?'SERIES':/WEB.DL/i.test(post.quality)?'WEB-DL':'MOVIE'}</span><span className="open-card">View title</span></div><h3>{post.name}</h3><p>{post.year||'Explore'}<span>{post.kind==='series'?'Web series':'Movie'}</span></p></a>;}
+export function Grid({posts}){return <div className="grid">{posts.map(p=><Card post={p} key={p.id}/>)}</div>;}

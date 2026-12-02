@@ -1,0 +1,1 @@
+export default function NotFound(){return <section className="message"><h1>That title isn’t here.</h1><p>It may have moved or been removed from the collection.</p><a href="/" className="primary">Explore the collection</a></section>;}

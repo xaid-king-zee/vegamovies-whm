@@ -1,0 +1,88 @@
+VEGAMOVIES NL — ALMALINUX 8 / WHM INSTALLATION
+
+This is the self-hosted Next.js + MariaDB edition. It does not use ChatGPT login, Cloudflare D1 or R2. No production credentials or test data are included.
+Domain and cPanel account are not chosen yet. Replace USER, DOMAIN and database names below with the real values. Keep the application OUTSIDE public_html.
+
+1. CREATE ACCOUNT AND DATABASE
+Create a separate cPanel account in WHM for the chosen domain. Point DNS at the server and issue HTTPS with AutoSSL.
+In that cPanel account, open Manage My Databases / MySQL Database Wizard. Create a database and a database user; add that user with all privileges on ONLY the new database. Record the complete prefixed names.
+
+2. NODE.JS 22
+Your server already has Passenger and mod_env. System Node 20 is EOL. First inspect existing apps and their Node paths; installing an EA Node package can change Passenger's default interpreter.
+Root dry-run: dnf install --assumeno ea-nodejs22
+After reviewing that plan and pinning existing apps to their intended Node interpreter if necessary: dnf install ea-nodejs22
+Verify: /opt/cpanel/ea-nodejs22/bin/node --version
+Enable Application Manager in WHM > Feature Manager for the new account if missing.
+Do not run a broad EasyApache upgrade for this installation.
+
+3. UPLOAD AND CONFIGURE AS THE CPANEL USER
+Extract the zip into /home/USER/vegamovies-whm so that package.json is directly inside that folder.
+Use the cPanel account's Terminal / SSH, not root, for the following:
+
+cd /home/USER/vegamovies-whm
+export PATH=/opt/cpanel/ea-nodejs22/bin:$PATH
+npm ci
+npm run setup
+npm run migrate
+npm run build
+
+Setup asks for the HTTPS URL, database host/name/user/password, and a new admin password. Password input is hidden. It creates .runtime.json with mode 600 and a private data directory. It never overwrites an existing configuration. Do not upload .runtime.json publicly.
+MariaDB 10.11 is supported by the schema; migrations preserve existing data.
+
+4. REGISTER WITH PASSENGER
+cPanel > Application Manager > Register Application:
+Name: Vegamovies NL
+Deployment domain: your selected domain
+Base URL: /
+Application path: vegamovies-whm (relative to the account home)
+Environment: Production
+Register the app.
+
+As root, find the application's generated include, normally:
+/etc/apache2/conf.d/userdata/std/2_4/USER/DOMAIN/APPNAME.conf
+The HTTPS counterpart is:
+/etc/apache2/conf.d/userdata/ssl/2_4/USER/DOMAIN/APPNAME.conf
+
+Use deploy/passenger.conf.example to ADD or correct PassengerStartupFile server.cjs and PassengerNodejs /opt/cpanel/ea-nodejs22/bin/node in the application configuration for BOTH HTTP and HTTPS. Preserve unrelated directives. Verify PassengerAppRoot points to the extracted folder. Do not put .runtime.json or the application source inside public_html.
+
+Then rebuild/test/restart Apache as root, stopping if any command fails:
+/usr/local/cpanel/scripts/rebuildhttpdconf
+/usr/local/apache/bin/apachectl -t
+/usr/local/cpanel/scripts/restartsrv_httpd
+
+Passenger keeps the process running. Do not run npm start as a second production process. No public Node port is needed. The public site is served through Apache HTTPS.
+After later updates, as the cPanel user:
+mkdir -p tmp
+touch tmp/restart.txt
+
+5. ADMIN AND WORDPRESS SYNC
+Open https://DOMAIN/admin. Log in with the password chosen during setup.
+Domains & indexing: set the WordPress source you own, approved poster/screenshot hostnames, and final public site URL. The source is configurable; one WordPress source is supported at a time. Do not switch to an unrelated WordPress database with overlapping post IDs. Domain migration of the SAME WordPress database is supported.
+Show connection settings: copy URL and secret into the supplied WordPress plugin 2.0. Leave private service token empty. Save, Start full catalogue sync, then Run one cycle now.
+The old private Sites preview is separate. Its 3 sample records are not included; run full sync from WordPress to populate this installation.
+Featured posters are pushed from local WordPress upload files, so source Cloudflare challenges do not require disabling protection. External screenshot hosts must allow the image-copy requests.
+Full sync uses 10 posts per cycle and resumes after failures. Large catalogues take hours. Queue progress and error messages appear in the plugin. Do not assume full import is finished from the first success.
+For reliable WP-Cron, configure a once-per-minute cPanel cron using the actual PHP binary and local WordPress wp-cron.php path. Test it before disabling ordinary WP-Cron.
+
+6. ANALYTICS / ADS
+/admin > Analytics & ad slots:
+analytics: analytics script/snippet, inserted into the public-page body after rendering.
+header: below site navigation.
+listing: below the title grid on catalogue/search pages.
+post: between storyline and available links on title pages.
+footer: below the footer.
+Save code; leave a slot empty to disable it. No trackers or advertising accounts are preconfigured. Scripts run only on public pages; admin pages omit slots. Code requiring parser-time document.write, strict head placement, or a vendor-specific lifecycle may need integration changes. Test the actual provider code before enabling ads publicly. Ad blockers can block third-party scripts.
+
+7. DOMAIN CHANGES / BACKUPS
+WordPress domain changes: keep WP IDs and uploads intact, update source/approved hosts in admin, and keep the plugin connection.
+New frontend domain: update DNS, HTTPS, Apache/cPanel domain registration and SITE_URL in .runtime.json; restart Passenger, update Final public site URL in admin and plugin destination URL. Keep SYNC_SECRET and database/data directory unchanged.
+Enable indexing only after final-domain launch and content checks. Submit /sitemap.xml. SEO metadata does not guarantee ranking.
+Back up the MariaDB database, data/ directory and .runtime.json together. Poster files include their MIME metadata. Source updates must preserve those files. cPanel account backups should include this home directory and the database.
+
+VALIDATION
+Local production build passed; MariaDB integration checks cover search, concurrent/stale updates, removal tombstones, aliases, domain changes, image storage, authentication and ad settings. Browser test verified password login, ad saving and public script execution. Local database version was MariaDB 10.4; remote AlmaLinux/Passenger and your MariaDB 10.11 deployment still need verification on your server.
+
+Official references:
+https://docs.cpanel.net/knowledge-base/web-services/how-to-install-a-node.js-application/
+https://support.cpanel.net/hc/en-us/articles/360057519553-How-to-create-a-custom-NodeJS-startup-file
+https://nodejs.org/en/about/previous-releases

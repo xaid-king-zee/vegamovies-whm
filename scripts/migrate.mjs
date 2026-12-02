@@ -1,0 +1,2 @@
+import {readFile} from 'node:fs/promises';import mysql from 'mysql2/promise';
+const cfg=JSON.parse(await readFile('.runtime.json','utf8'));const conn=await mysql.createConnection({host:cfg.DB_HOST,port:Number(cfg.DB_PORT)||3306,user:cfg.DB_USER,password:cfg.DB_PASSWORD,database:cfg.DB_NAME,multipleStatements:true});try{await conn.query(await readFile('database/schema.sql','utf8'));console.log('MariaDB tables ready. Existing records preserved.');}finally{await conn.end();}

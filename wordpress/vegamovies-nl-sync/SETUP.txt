@@ -1,0 +1,7 @@
+WHM edition 2.0: install this plugin over the previous Vegamovies NL Sync plugin.
+Activate it, then open WordPress > Settings > Vegamovies NL Sync.
+Copy the new self-hosted site URL and sync secret from its /admin page. Leave service token empty. Save connection.
+Start full catalogue sync, then Run one cycle now. Verify Last success.
+Queue processes up to 10 posts each cycle, with local featured-image uploads and retry delivery.
+Use a real cPanel cron for wp-cron.php every minute; confirm PHP binary and WordPress path with hosting first.
+Saved files and post data on the new server survive a WordPress outage. New updates need a working plugin connection.
